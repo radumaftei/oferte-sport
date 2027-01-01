@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1f5f3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1513">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Reduceri sport</title>
+<meta name="apple-mobile-web-app-title" content="Reduceri">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+/* Sporturile poarta marcaje de traseu: banda rosie, triunghi albastru, punct galben, pe fond alb. */
+:root {
+  --fond: #f1f5f3; --foaie: #fff; --cerneala: #14201c; --sters: #586762; --linie: #d8e1dd;
+  --verde: #17684a; --verde-pal: #e2f0e9; --pe-verde: #fff; --atentie: #875200;
+  --rosu: #c8232c; --albastru: #1c5fb0; --galben: #e2a400;
+  --cifre: "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #0f1513; --foaie: #161e1b; --cerneala: #e6eeea; --sters: #9baca5; --linie: #28342f;
+    --verde: #79d6ab; --verde-pal: #1a3329; --pe-verde: #0c1a14; --atentie: #f0be62;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fond); color: var(--cerneala);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+.ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.cap { padding: 20px 16px 6px; }
+h1 { margin: 0; font: 700 32px/1 var(--cifre); letter-spacing: -.01em; }
+.cap p { margin: 6px 0 0; font-size: 14px; color: var(--sters); }
+.cap p.vechi { color: var(--atentie); font-weight: 600; }
+
+.bara { position: sticky; top: 0; z-index: 2; background: var(--fond); border-bottom: 1px solid var(--linie); padding-top: 8px; }
+.rand { display: flex; gap: 8px; padding: 0 16px; }
+.rand input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--linie); border-radius: 8px;
+  background: var(--foaie); appearance: none;
+}
+.rand input::placeholder { color: var(--sters); opacity: 1; }
+.buton {
+  height: 44px; padding: 0 14px; border: 1px solid var(--linie); border-radius: 8px; background: var(--foaie);
+  font-weight: 600; white-space: nowrap;
+}
+.buton.plin { background: var(--verde); border-color: var(--verde); color: var(--pe-verde); }
+
+.taburi { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
+.taburi::-webkit-scrollbar { display: none; }
+.taburi button {
+  flex: none; display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 9px; border: 0; background: none;
+  border-bottom: 3px solid transparent; font-weight: 600; color: var(--sters);
+}
+.taburi button[aria-pressed=true] { color: var(--cerneala); border-color: var(--cerneala); }
+.cate { font: 500 14px/1 var(--cifre); font-variant-numeric: tabular-nums; color: var(--sters); }
+
+.marcaj { flex: none; position: relative; width: 17px; height: 17px; background: #fff; border: 1px solid #7d8a85; border-radius: 2px; }
+.marcaj::after { content: ""; position: absolute; }
+.marcaj.alergare::after { inset: 0 5px; background: var(--rosu); }
+.marcaj.ski::after { inset: 2px 1.5px; background: var(--albastru); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.marcaj.hike::after { inset: 3px; background: var(--galben); border-radius: 50%; }
+
+.rafturi { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
+.rafturi button {
+  display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--linie);
+  border-radius: 18px; background: var(--foaie); font-size: 14px;
+}
+.rafturi button[aria-pressed=true] { background: var(--cerneala); border-color: var(--cerneala); color: var(--fond); }
+.rafturi button[aria-pressed=true] .cate { color: inherit; }
+
+.rezultat { margin: 0; padding: 14px 16px 10px; font-size: 14px; color: var(--sters); }
+h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 18px 16px 8px; font: 700 20px/1.1 var(--cifre); }
+.rezultat + #lista > h2:first-child { padding-top: 4px; }
+
+.oferta {
+  position: relative; display: grid; grid-template: "proc nume" "proc pret" "proc marimi" "proc alte" / 58px 1fr;
+  column-gap: 10px; padding: 12px 16px; background: var(--foaie); border-bottom: 1px solid var(--linie);
+}
+.proc { grid-area: proc; font: 700 27px/1 var(--cifre); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.proc small { font-size: 17px; }
+.proc .marcaj { display: block; margin-top: 8px; }
+.nume { grid-area: nume; min-width: 0; }
+.nume a { color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.nume > a::after { content: ""; position: absolute; inset: 0; }  /* tot randul duce la produs */
+.nume span { font-size: 13px; color: var(--sters); }
+.nou { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--verde); color: var(--pe-verde) !important; font-weight: 600; }
+.pret { grid-area: pret; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.pret b { font-size: 17px; }
+.pret s, .pret span { font-size: 14px; color: var(--sters); }
+.pret .scazut { color: var(--verde); }
+.pret .atentie { color: var(--atentie); }
+.marimi { grid-area: marimi; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.marimi span { padding: 1px 7px; border-radius: 4px; background: var(--verde-pal); color: var(--verde); font-size: 14px; font-weight: 600; }
+.marimi .nestiut { background: none; border: 1px dashed var(--sters); color: var(--sters); font-weight: 400; }
+.alte { grid-area: alte; position: relative; z-index: 1; margin-top: 4px; font-size: 14px; }
+.alte summary { display: inline-block; padding: 6px 0; color: var(--verde); font-weight: 600; cursor: pointer; }
+.alte ul { margin: 0; padding: 0; list-style: none; }
+.alte li { padding: 7px 0; border-top: 1px solid var(--linie); }
+.alte a { color: inherit; font-weight: 600; }
+.alte li span { color: var(--sters); }
+.oferta:has(.nume > a:active) { background: var(--verde-pal); }
+
+.gol { padding: 28px 16px; }
+.gol p { margin: 0 0 14px; }
+
+.filtre { display: grid; gap: 14px; }
+.filtre label, .filtre legend { display: block; padding: 0; margin-bottom: 5px; font-size: 14px; font-weight: 600; }
+.filtre select, .filtre input[type=number] {
+  width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--linie); border-radius: 8px; background: var(--foaie);
+}
+.filtre fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.gen { display: grid; grid-template-columns: repeat(3, 1fr); }
+.gen label { margin: 0; font-weight: 400; }
+.gen span {
+  display: grid; place-items: center; height: 44px; border: 1px solid var(--linie); margin-left: -1px; background: var(--foaie);
+}
+.gen label:first-child span { border-radius: 8px 0 0 8px; margin-left: 0; }
+.gen label:last-child span { border-radius: 0 8px 8px 0; }
+.gen input:checked + span { background: var(--cerneala); border-color: var(--cerneala); color: var(--fond); font-weight: 600; }
+.gen input:focus-visible + span { outline: 3px solid var(--verde); outline-offset: 2px; }
+.filtre label.bifa { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; }
+.bifa input { width: 20px; height: 20px; accent-color: var(--verde); }
+.jos { display: flex; gap: 8px; }
+.jos .plin { flex: 1; }
+
+@media (max-width: 899px) {
+  .filtre {
+    position: fixed; z-index: 4; inset: auto 0 0; max-height: 88vh; max-height: 88dvh; overflow-y: auto; visibility: hidden;
+    padding: 18px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--fond); border-radius: 14px 14px 0 0;
+    transform: translateY(100%); transition: transform .22s ease-out, visibility .22s;
+  }
+  .filtre.deschis { transform: none; visibility: visible; }
+  .jos { position: sticky; bottom: 0; background: var(--fond); padding-top: 4px; }
+  .umbra { position: fixed; z-index: 3; inset: 0; background: rgb(0 0 0 / .45); }
+}
+@media (min-width: 640px) {
+  .oferta { grid-template: "proc nume marimi pret" "proc alte alte alte" / 66px 1fr minmax(0, 170px) 150px; column-gap: 16px; }
+  .marimi { margin-top: 1px; align-content: flex-start; }
+  .pret { margin-top: 0; text-align: right; }
+  .pret span { display: block; }
+}
+@media (min-width: 900px) {
+  .cap, .pagina { width: min(1160px, 100% - 48px); margin-inline: auto; padding-inline: 0; }
+  .cap { padding-top: 30px; }
+  .bara { padding-top: 10px; }
+  .rand, .taburi { width: min(1160px, 100% - 48px); margin-inline: auto; padding-inline: 0; }
+  .taburi button:first-child { padding-left: 0; }
+  .pagina { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .filtre { position: sticky; top: 118px; max-height: calc(100vh - 118px); overflow-y: auto; margin: 0 -6px; padding: 24px 6px; }
+  .rafturi, .rezultat, h2 { padding-inline: 0; }
+  .oferta { padding-inline: 14px; }
+  .oferta:hover .nume > a { text-decoration: underline; }
+  #deschide, .umbra, .jos .plin { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="cap">
+  <h1>Reduceri sport</h1>
+  <p id="stare" role="status">Se încarcă ofertele…</p>
+</header>
+<noscript><p class="gol">Pagina are nevoie de JavaScript ca să arate ofertele.</p></noscript>
+<div id="continut" hidden>
+  <div class="bara">
+    <div class="rand">
+      <input id="text" type="search" aria-label="Caută" placeholder="Caută marcă, model, magazin" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button id="deschide" class="buton" type="button" aria-expanded="false" aria-controls="filtre">Filtre</button>
+    </div>
+    <div id="sporturi" class="taburi" role="group" aria-label="Sport"></div>
+  </div>
+  <div class="pagina">
+    <form id="filtre" class="filtre" aria-label="Filtre">
+      <fieldset>
+        <legend>Pentru</legend>
+        <div class="gen">
+          <label><input class="ascuns" type="radio" name="gen" value="" checked><span>Toți</span></label>
+          <label><input class="ascuns" type="radio" name="gen" value="barbati"><span>Bărbați</span></label>
+          <label><input class="ascuns" type="radio" name="gen" value="femei"><span>Femei</span></label>
+        </div>
+      </fieldset>
+      <div><label for="marime">Mărime</label><select id="marime" name="marime"><option value="">Toate mărimile mele</option></select></div>
+      <div><label for="magazin">Magazin</label><select id="magazin" name="magazin"><option value="">Toate</option></select></div>
+      <div><label for="procent">Reducere minimă</label><select id="procent" name="procent"><option value="">Oricare</option>
+        <option value="40">De la 40%</option><option value="50">De la 50%</option><option value="60">De la 60%</option></select></div>
+      <div><label for="pret">Preț maxim (lei)</label><input id="pret" name="pret" type="number" inputmode="numeric" min="0" step="50" placeholder="Fără limită"></div>
+      <div><label for="ordine">Ordine</label><select id="ordine" name="ordine"><option value="">Ca în rezumat</option>
+        <option value="procent">Cea mai mare reducere</option><option value="pret">Cel mai mic preț</option><option value="noi">Cele mai noi</option></select></div>
+      <label class="bifa" id="doar-noi"><input type="checkbox" name="noi"> Doar cele noi azi</label>
+      <div class="jos">
+        <button id="sterge" class="buton" type="button">Șterge filtrele</button>
+        <button id="inchide" class="buton plin" type="button"></button>
+      </div>
+    </form>
+    <main>
+      <div id="rafturi" class="rafturi" role="group" aria-label="Categorie"></div>
+      <p id="rezultat" class="rezultat" aria-live="polite"></p>
+      <div id="lista"></div>
+      <div id="capat"></div>
+    </main>
+  </div>
+  <div id="umbra" class="umbra" hidden></div>
+</div>
+<script>
+"use strict";
+const PORTIE = 60;  // atatea oferte se adauga odata, ca telefonul sa nu deseneze mii deodata
+const $ = id => document.getElementById(id);
+const simplu = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const numar = x => x.toLocaleString("ro-RO", {minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2});
+const cate = (n, una, multe) => n === 1 ? `1 ${una}` : numar(n) + (n === 0 || n % 100 > 0 && n % 100 < 20 ? " " : " de ") + multe;
+const GEN = {barbati: "bărbați", femei: "femei"};
+let D, filtre = {}, sport = "", raft = null, gasite = [], desenate = 0;
+
+function el(tag, clasa, ...copii) {
+  const e = document.createElement(tag);
+  if (clasa) e.className = clasa;
+  e.append(...copii.filter(c => c != null));
+  return e;
+}
+function legatura(url, text) {
+  const a = el("a", "", text);
+  if (/^https?:\/\//.test(url)) a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+function amintit(nume) { try { return localStorage.getItem(`reduceri.${nume}`); } catch { return null; } }
+function tineMinte(nume, valoare) { try { localStorage.setItem(`reduceri.${nume}`, valoare); } catch {} }
+
+// --- ofertele vin criptate; cheia e in link, dupa #, si nu ajunge la server
+async function descifreaza(brut, cheie) {
+  const parola = await crypto.subtle.importKey("raw", new TextEncoder().encode(cheie), "PBKDF2", false, ["deriveBits"]);
+  const biti = await crypto.subtle.deriveBits(
+    {name: "PBKDF2", hash: "SHA-256", salt: brut.slice(8, 16), iterations: 100000}, parola, 384);
+  const aes = await crypto.subtle.importKey("raw", biti.slice(0, 32), "AES-CBC", false, ["decrypt"]);
+  const arhiva = await crypto.subtle.decrypt({name: "AES-CBC", iv: biti.slice(32)}, aes, brut.slice(16));
+  return new Response(new Blob([arhiva]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+async function incarca() {
+  const spune = text => { $("stare").textContent = text; };
+  const cheie = location.hash.slice(1) || amintit("cheie");
+  if (!cheie) return spune("Linkul nu e complet. Deschide pagina din rezumatul de pe Telegram.");
+  if (!window.DecompressionStream || !crypto.subtle) return spune("Browserul e prea vechi pentru pagina asta. Încearcă în Safari sau Chrome, la zi.");
+  let brut;
+  try {
+    const r = await fetch("oferte.bin", {cache: "no-cache"});
+    if (!r.ok) throw new Error(r.status);
+    brut = await r.arrayBuffer();
+  } catch { return spune("Ofertele nu s-au încărcat. Verifică internetul și reîncarcă pagina."); }
+  try { D = await descifreaza(brut, cheie); }
+  catch { return spune("Linkul acesta nu mai e bun. Deschide pagina din cel mai nou rezumat de pe Telegram."); }
+  tineMinte("cheie", cheie);
+  porneste();
+}
+
+// --- filtrele
+function porneste() {
+  let noi = 0;
+  for (const o of D.oferte) {
+    const r = D.rafturi[o.raft];
+    o.index = simplu([o.magazin, r.nume_sport, r.nume, ...o.versiuni.map(v => v.nume)].join(" "));
+    noi += o.versiuni.some(v => v.nou);
+  }
+  D.cuNoi = noi > 0 && noi < D.oferte.length / 2;  // cand aproape toate sunt noi, semnul nu mai spune nimic
+  $("doar-noi").hidden = !D.cuNoi;
+  $("doar-noi").append(` (${numar(noi)})`);
+
+  const pantofi = el("optgroup"), haine = el("optgroup");
+  pantofi.label = "Pantofi"; haine.label = "Haine";
+  pantofi.append(...D.marimi.pantofi.map(m => new Option(m, m)));
+  haine.append(...D.marimi.haine.map(m => new Option(m, m)));
+  $("marime").append(pantofi, haine);
+  const magazine = [...new Set(D.oferte.map(o => o.magazin))].sort((a, b) => a.localeCompare(b, "ro"));
+  $("magazin").append(...magazine.map(m => new Option(m, m)));
+
+  const citit = new Date(D.citit), zile = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(D.citit).setHours(0, 0, 0, 0)) / 864e5);
+  const ziua = ["azi", "ieri"][zile] || citit.toLocaleDateString("ro-RO", {day: "numeric", month: "long"});
+  $("stare").textContent = `De la ${D.minim}% reducere, pe mărimile tale. Prețuri citite ${ziua} la `
+    + `${citit.toLocaleTimeString("ro-RO", {hour: "2-digit", minute: "2-digit"})}.` + (zile > 1 ? " De atunci pagina nu s-a mai actualizat." : "");
+  $("stare").classList.toggle("vechi", zile > 1);
+
+  try { restaureaza(JSON.parse(amintit("filtre")) || {}); } catch { restaureaza({}); }
+  $("continut").hidden = false;
+  arata();
+  new IntersectionObserver(e => e[0].isIntersecting && adauga(), {rootMargin: "900px"}).observe($("capat"));
+}
+function restaureaza(f) {
+  const form = $("filtre");
+  form.reset();
+  for (const nume of ["marime", "magazin", "procent", "pret", "ordine", "gen"]) {
+    if (f[nume]) form.elements[nume].value = f[nume];
+    if (form.elements[nume].value === "" && nume !== "gen") form.elements[nume].value = "";  // o alegere care nu mai exista
+  }
+  form.elements.noi.checked = Boolean(f.noi && D.cuNoi);
+  sport = D.rafturi.some(r => r.sport === f.sport) ? f.sport : "";
+  raft = sport && D.rafturi[f.raft]?.sport === sport ? f.raft : null;
+}
+function citesteFiltrele() {
+  const f = Object.fromEntries(new FormData($("filtre")));
+  return {...f, noi: Boolean(f.noi), procent: Number(f.procent), pret: Number(f.pret), text: $("text").value.trim()};
+}
+function trece(v) {
+  return (!filtre.gen || !v.gen || v.gen === filtre.gen) && (!filtre.marime || v.grupe.includes(filtre.marime))
+    && v.procent >= filtre.procent && (!filtre.pret || v.pret <= filtre.pret) && (!filtre.noi || v.nou);
+}
+const ORDINI = {  // prima e cea din rezumat: reducerile suspect de mari stau la coada
+  "": (a, b) => (a.procent >= D.suspect) - (b.procent >= D.suspect) || b.procent - a.procent || (a.pret - a.vechi) - (b.pret - b.vechi),
+  procent: (a, b) => b.procent - a.procent || a.pret - b.pret,
+  pret: (a, b) => a.pret - b.pret || b.procent - a.procent,
+  noi: (a, b) => b.nou - a.nou || b.vazut.localeCompare(a.vazut) || b.procent - a.procent,
+};
+function cauta() {
+  filtre = citesteFiltrele();
+  tineMinte("filtre", JSON.stringify({...filtre, sport, raft, text: undefined}));  // cautarea nu, ca maine sa nu te incurce
+  const cuvinte = simplu(filtre.text).split(/\s+/).filter(Boolean), peRaft = D.rafturi.map(() => 0);
+  const ordine = ORDINI[filtre.ordine];
+  gasite = [];
+  for (const o of D.oferte) {
+    if (filtre.magazin && o.magazin !== filtre.magazin || !cuvinte.every(c => o.index.includes(c))) continue;
+    const versiuni = o.versiuni.filter(trece);
+    if (!versiuni.length) continue;
+    peRaft[o.raft]++;
+    if (raft !== null ? o.raft !== raft : sport && D.rafturi[o.raft].sport !== sport) continue;
+    versiuni.sort((a, b) => (a.stare === "neverificat") - (b.stare === "neverificat") || ordine(a, b));
+    gasite.push({raft: o.raft, magazin: o.magazin, versiuni});
+  }
+  gasite.sort((a, b) => (filtre.ordine ? 0 : a.raft - b.raft) || ordine(a.versiuni[0], b.versiuni[0]));
+  return peRaft;
+}
+
+// --- ce se vede
+function arata() {
+  const peRaft = cauta(), total = gasite.length;
+  const sporturi = [...new Map(D.rafturi.map(r => [r.sport, r.nume_sport]))];
+  const suma = s => peRaft.reduce((n, x, i) => n + (!s || D.rafturi[i].sport === s ? x : 0), 0);
+  taburi($("sporturi"), [["", "Toate"], ...sporturi], s => s === sport, suma, s => { sport = s; raft = null; });
+  $("rafturi").hidden = !sport;
+  if (sport) {
+    const ale = D.rafturi.map((r, i) => [i, r.nume]).filter(([i]) => D.rafturi[i].sport === sport);
+    taburi($("rafturi"), ale, i => i === raft, i => peRaft[i], i => { raft = i === raft ? null : i; });
+  }
+  const active = ["gen", "marime", "magazin", "procent", "pret", "noi"].filter(n => filtre[n]).length;
+  $("deschide").textContent = active ? `Filtre (${active})` : "Filtre";
+  $("sterge").disabled = !active && !filtre.ordine && !filtre.text;
+  $("rezultat").textContent = total ? cate(total, "ofertă", "oferte") : "";
+  $("inchide").textContent = total ? `Arată ${cate(total, "ofertă", "oferte")}` : "Nicio ofertă";
+  $("lista").replaceChildren();
+  desenate = 0;
+  if (total) return adauga();
+  const sterge = el("button", "buton", "Șterge filtrele");
+  sterge.onclick = curata;
+  $("lista").append(el("div", "gol", el("p", "", "Nicio ofertă nu trece de filtrele alese."), sterge));
+}
+function taburi(loc, lista, ales, numara, apasa) {
+  const care = lista.map(([cheie]) => cheie).join();
+  if (loc.dataset.care !== care) {
+    loc.dataset.care = care;
+    loc.replaceChildren(...lista.map(([cheie, nume]) => {
+      const b = el("button", "", loc.id === "sporturi" && cheie ? el("span", `marcaj ${cheie}`) : null, nume, " ", el("span", "cate"));
+      b.type = "button";
+      b.onclick = () => { apasa(cheie); schimba(); b.scrollIntoView({block: "nearest", inline: "nearest"}); };
+      return b;
+    }));
+  }
+  [...loc.children].forEach((b, i) => {
+    b.setAttribute("aria-pressed", ales(lista[i][0]));
+    b.lastChild.textContent = numar(numara(lista[i][0]));
+  });
+}
+function adauga() {
+  const bucata = document.createDocumentFragment();
+  for (const o of gasite.slice(desenate, desenate + PORTIE)) {
+    const r = D.rafturi[o.raft];
+    if (!filtre.ordine && gasite[desenate - 1]?.raft !== o.raft)
+      bucata.append(el("h2", "", el("span", `marcaj ${r.sport}`), `${r.nume_sport} · ${r.nume}`));
+    bucata.append(oferta(o, r));
+    desenate++;
+  }
+  $("lista").append(bucata);
+}
+function oferta({magazin, versiuni: [v, ...alte]}, r) {
+  const nume = el("div", "nume", legatura(v.url, v.nume));
+  if (v.nou && D.cuNoi) nume.append(el("span", "nou", "nou"));
+  nume.append(el("br"), el("span", "", [magazin, GEN[v.gen], filtre.ordine && r.nume].filter(Boolean).join(" · ")));
+  const pret = el("div", "pret", el("b", "", `${v.de_la ? "de la " : ""}${numar(v.pret)} lei`), " ", el("s", "", numar(v.vechi)));
+  if (v.era) pret.append(" ", el("span", "scazut", `↓ era ${numar(v.era)}`));
+  if (v.procent >= D.suspect) pret.append(" ", el("span", "atentie", "verifică prețul vechi"));
+  return el("article", "oferta",
+    el("div", "proc", `\u2212${v.procent}`, el("small", "", "%"), filtre.ordine ? el("span", `marcaj ${r.sport}`) : null),
+    nume, pret, marimi(v), alte.length ? variante(alte) : null);
+}
+function marimi(v) {
+  if (v.stare === "fara") return null;
+  const m = el("div", "marimi", el("span", "ascuns", "Mărimi:"), ...v.marimi.map(x => el("span", v.stare === "da" ? "" : "nestiut", x)));
+  if (v.stare !== "da") m.append(el("span", "nestiut", "mărime neverificată"));
+  return m;
+}
+function variante(alte) {
+  const lista = el("ul", "", ...alte.map(v => el("li", "", legatura(v.url, v.nume), el("br"),
+    el("span", "", [`${numar(v.pret)} lei`, GEN[v.gen], v.marimi.join(", ")].filter(Boolean).join(" · ")))));
+  return el("details", "alte", el("summary", "", alte.length === 1 ? "încă o variantă" : `încă ${cate(alte.length, "", "variante")}`), lista);
+}
+
+// --- butoanele
+function schimba() {
+  arata();
+  const sus = $("lista").getBoundingClientRect().top + scrollY - document.querySelector(".bara").offsetHeight - 60;
+  if (scrollY > sus) scrollTo(0, Math.max(0, sus));
+}
+function curata() {
+  $("filtre").reset();
+  $("text").value = "";
+  schimba();
+}
+function panou(deschis) {
+  if ($("filtre").classList.contains("deschis") === deschis) return;
+  $("filtre").classList.toggle("deschis", deschis);
+  $("deschide").setAttribute("aria-expanded", deschis);
+  $("umbra").hidden = !deschis;
+  document.body.style.overflow = deschis ? "hidden" : "";
+  if (deschis) $("marime").focus({preventScroll: true}); else $("deschide").focus({preventScroll: true});
+}
+let ceas;
+$("text").addEventListener("input", () => { clearTimeout(ceas); ceas = setTimeout(schimba, 120); });
+$("text").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+$("filtre").addEventListener("input", schimba);
+$("filtre").addEventListener("submit", e => { e.preventDefault(); panou(false); });
+$("deschide").onclick = () => panou(true);
+$("inchide").onclick = $("umbra").onclick = () => panou(false);
+$("sterge").onclick = curata;
+addEventListener("keydown", e => { if (e.key === "Escape") panou(false); });
+matchMedia("(min-width: 900px)").addEventListener("change", () => panou(false));
+addEventListener("hashchange", () => location.reload());
+incarca();
+</script>
+</body>
+</html>
